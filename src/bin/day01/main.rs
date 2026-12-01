@@ -2,7 +2,12 @@ use std::collections::HashMap;
 
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/01/input.txt");
 
-fn p1(input: &str) -> String {
+enum IdSelect {
+    Biggest,
+    Smallest,
+}
+
+fn solve(input: &str, id_select: IdSelect) -> String {
     let mut entries = input
         .trim()
         .lines()
@@ -14,7 +19,10 @@ fn p1(input: &str) -> String {
         .into_iter()
         .collect::<Vec<(_, _)>>();
 
-    entries.sort_by(|a, b| a.1.cmp(&b.1).reverse());
+    entries.sort_by(|a, b| match id_select {
+        IdSelect::Biggest => a.1.cmp(&b.1).reverse(),
+        IdSelect::Smallest => a.1.cmp(&b.1),
+    });
 
     entries
         .into_iter()
@@ -24,9 +32,12 @@ fn p1(input: &str) -> String {
         .to_string()
 }
 
+fn p1(input: &str) -> String {
+    solve(input, IdSelect::Biggest)
+}
+
 fn p2(input: &str) -> String {
-    let _input = input.trim();
-    "".to_string()
+    solve(input, IdSelect::Smallest)
 }
 
 fn main() {
@@ -74,12 +85,11 @@ mod tests {
 
     #[test]
     fn test_p2_sample() {
-        assert_eq!(p2(SAMPLE_INPUT), "");
+        assert_eq!(p2(SAMPLE_INPUT), "193050");
     }
 
     #[test]
-    #[ignore = "not yet implemented"]
     fn test_p2_actual() {
-        assert_eq!(p2(ACTUAL_INPUT), "");
+        assert_eq!(p2(ACTUAL_INPUT), "62025920");
     }
 }
