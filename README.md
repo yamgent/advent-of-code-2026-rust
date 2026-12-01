@@ -1,4 +1,4 @@
-# advent-of-code-xxxx-rust
+# advent-of-code-2026-rust
 
 1. Clone template
 2. Replace all `xxxx` with current year (do not accidentally replace content inside `actual_inputs` folder!)
