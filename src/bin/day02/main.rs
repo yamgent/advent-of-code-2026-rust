@@ -57,6 +57,9 @@ fn p2(input: &str) -> String {
             acc
         });
 
+    // we cannot use `MAP_RAW` here because `MAP_RAW.chars().skip(1).rev()` does not compile:
+    // `Skip<I>` is only a `DoubleEndedIterator` if `I` is also an `ExactSizeIterator`, and
+    // `Chars` is not an `ExactSizeIterator` (UTF-8 is variable-width, so its length isn't known in O(1)).
     MAP.iter()
         .take(1)
         .chain(MAP.iter().skip(1).rev())
