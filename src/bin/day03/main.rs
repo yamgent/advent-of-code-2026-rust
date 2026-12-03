@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/03/input.txt");
 
-fn parse_cells(input: &str) -> HashSet<(i32, i32)> {
+fn parse_trees(input: &str) -> HashSet<(i32, i32)> {
     input
         .trim()
         .lines()
@@ -19,19 +19,19 @@ fn parse_cells(input: &str) -> HashSet<(i32, i32)> {
 }
 
 fn p1(input: &str) -> String {
-    let cells = parse_cells(input);
+    let trees = parse_trees(input);
 
-    cells
+    trees
         .iter()
         .map(|corner_1| {
-            cells
+            trees
                 .iter()
                 .filter(|corner_2| corner_2.0 > corner_1.0 && corner_2.1 == corner_1.1)
                 .filter(|corner_2| {
                     let inner_size = corner_2.0 - corner_1.0;
                     let corner_3 = (corner_1.0, corner_1.1 + inner_size);
                     let corner_4 = (corner_2.0, corner_2.1 + inner_size);
-                    cells.contains(&corner_3) && cells.contains(&corner_4)
+                    trees.contains(&corner_3) && trees.contains(&corner_4)
                 })
                 .count()
         })
@@ -40,12 +40,12 @@ fn p1(input: &str) -> String {
 }
 
 fn p2(input: &str) -> String {
-    let cells = parse_cells(input);
+    let trees = parse_trees(input);
 
-    cells
+    trees
         .iter()
         .map(|corner_1| {
-            cells
+            trees
                 .iter()
                 .filter(|corner_2| corner_2.0 > corner_1.0 && corner_2.1 >= corner_1.1)
                 .filter(|corner_2| {
@@ -58,7 +58,7 @@ fn p2(input: &str) -> String {
                     let corner_3 = (corner_2.0 + dir_23_vec.0, corner_2.1 + dir_23_vec.1);
                     let corner_4 = (corner_3.0 + dir_34_vec.0, corner_3.1 + dir_34_vec.1);
 
-                    cells.contains(&corner_3) && cells.contains(&corner_4)
+                    trees.contains(&corner_3) && trees.contains(&corner_4)
                 })
                 .count()
         })
