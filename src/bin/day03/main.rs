@@ -7,15 +7,13 @@ fn parse_trees(input: &str) -> HashSet<(i32, i32)> {
         .trim()
         .lines()
         .enumerate()
-        // TODO: can it be map_reduce and then collect?
-        .fold(HashSet::new(), |mut acc, (y, line)| {
-            line.chars().enumerate().for_each(|(x, ch)| {
-                if ch == '#' {
-                    acc.insert((x as i32, y as i32));
-                }
-            });
-            acc
+        .flat_map(|(y, line)| {
+            line.chars()
+                .enumerate()
+                .filter(|(_x, ch)| *ch == '#')
+                .map(move |(x, _ch)| (x as i32, y as i32))
         })
+        .collect()
 }
 
 fn p1(input: &str) -> String {
