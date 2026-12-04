@@ -1,15 +1,26 @@
+use std::collections::HashMap;
+
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/04/input.txt");
 
 fn solve_barcode(barcode: &str) -> usize {
-    fn lock_in(barcode: &[char], mut instructions: Vec<char>, start_barcode_idx: usize) -> bool {
-        (start_barcode_idx..barcode.len()).all(|barcode_idx| {
-            let instruction_idx = (barcode_idx - start_barcode_idx) % instructions.len();
+    fn lock_in(
+        barcode: &[char],
+        instructions_len: usize,
+        mut unknown_fillins: HashMap<usize, char>,
+    ) -> bool {
+        (instructions_len..barcode.len()).all(|barcode_idx| {
+            let instruction_idx = (barcode_idx - instructions_len) % instructions_len;
 
-            if barcode[barcode_idx] == '?' || instructions[instruction_idx] == barcode[barcode_idx]
+            if barcode[barcode_idx] == '?'
+                || (barcode[instruction_idx] == '?'
+                    && unknown_fillins.get(&instruction_idx) == Some(&barcode[barcode_idx]))
+                || barcode[instruction_idx] == barcode[barcode_idx]
             {
                 true
-            } else if instructions[instruction_idx] == '?' {
-                instructions[instruction_idx] = barcode[barcode_idx];
+            } else if barcode[instruction_idx] == '?'
+                && !unknown_fillins.contains_key(&instruction_idx)
+            {
+                unknown_fillins.insert(instruction_idx, barcode[barcode_idx]);
                 true
             } else {
                 false
@@ -19,33 +30,9 @@ fn solve_barcode(barcode: &str) -> usize {
 
     let barcode = barcode.chars().collect::<Vec<_>>();
 
-    for current_barcode_idx in 1..barcode.len() {
-        // we are not locked into an instruction yet
-        // since we are not locked, if the instruction character at the start
-        // does match our current barcode character, we could lock it in
-        if barcode[current_barcode_idx] == '?' || barcode[0] == barcode[current_barcode_idx] {
-            if lock_in(
-                &barcode,
-                barcode.iter().take(current_barcode_idx).copied().collect(),
-                current_barcode_idx,
-            ) {
-                return current_barcode_idx;
-            }
-        } else if barcode[0] == '?' {
-            let mut final_instructions = barcode
-                .iter()
-                .take(current_barcode_idx)
-                .copied()
-                .collect::<Vec<_>>();
-            final_instructions[0] = barcode[current_barcode_idx];
-
-            if lock_in(&barcode, final_instructions, current_barcode_idx) {
-                return current_barcode_idx;
-            }
-        }
-    }
-
-    barcode.len()
+    (1..barcode.len())
+        .find(|instructions_len| lock_in(&barcode, *instructions_len, HashMap::new()))
+        .unwrap_or(barcode.len())
 }
 
 fn p1(input: &str) -> String {
