@@ -1,101 +1,104 @@
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/04/input.txt");
 
-fn solve_barcode_p1(barcode: &str) -> usize {
+// this is solving the problem by calling the function recursively
+// but for part 2 (which uses the same algorithm), this will cause
+// a call stack overflow
+fn solve_barcode_recursive(barcode: &str) -> usize {
     let barcode = barcode.chars().collect::<Vec<_>>();
-    let mut stack = vec![];
+    let mut instructions = vec![];
 
     // using backtracking to find ideal instruction length
     fn solve_inner(
         barcode: &[char],
-        mut stack: &mut Vec<char>,
+        mut instructions: &mut Vec<char>,
         current_barcode_idx: usize,
-        current_stack_traverse_idx: Option<usize>,
+        current_instructions_traverse_idx: Option<usize>,
     ) -> Option<usize> {
         // if we are at the end, we found the solution!
         if current_barcode_idx == barcode.len() {
-            return Some(stack.len());
+            return Some(instructions.len());
         }
 
-        match current_stack_traverse_idx {
+        match current_instructions_traverse_idx {
             // we are not locked into an instruction yet
             None => {
                 // since we are not locked, if the instruction character at the start
                 // does match our current barcode character, we could lock it in
-                if !stack.is_empty()
-                    && (stack[0] == '?'
-                        || stack[0] == barcode[current_barcode_idx]
+                if !instructions.is_empty()
+                    && (instructions[0] == '?'
+                        || instructions[0] == barcode[current_barcode_idx]
                         || barcode[current_barcode_idx] == '?')
                 {
-                    let first_is_blank = stack[0] == '?';
+                    let first_is_blank = instructions[0] == '?';
 
                     if first_is_blank {
-                        stack[0] = barcode[current_barcode_idx];
+                        instructions[0] = barcode[current_barcode_idx];
                     }
 
                     // try and lock it in
                     if let Some(answer) = solve_inner(
                         barcode,
-                        stack,
+                        instructions,
                         current_barcode_idx + 1,
-                        Some(if stack.len() > 1 { 1 } else { 0 }),
+                        Some(if instructions.len() > 1 { 1 } else { 0 }),
                     ) {
                         // lock in was successful!
                         return Some(answer);
                     }
 
-                    // remember to restore back the stack if not successful
+                    // remember to restore back the instructions if not successful
                     if first_is_blank {
-                        stack[0] = '?';
+                        instructions[0] = '?';
                     }
                 }
 
                 // no choice but to continue
-                stack.push(barcode[current_barcode_idx]);
-                return solve_inner(&barcode, &mut stack, current_barcode_idx + 1, None);
+                instructions.push(barcode[current_barcode_idx]);
+                return solve_inner(&barcode, &mut instructions, current_barcode_idx + 1, None);
             }
-            Some(stack_idx) => {
-                // can we continue the stack? if so, then continue the stack
-                if stack[stack_idx] == '?'
+            Some(instruction_idx) => {
+                // can we continue the instruction? if so, then continue the instruction
+                if instructions[instruction_idx] == '?'
                     || barcode[current_barcode_idx] == '?'
-                    || stack[stack_idx] == barcode[current_barcode_idx]
+                    || instructions[instruction_idx] == barcode[current_barcode_idx]
                 {
-                    let current_stack_idx_is_blank = stack[stack_idx] == '?';
+                    let current_instruction_idx_is_blank = instructions[instruction_idx] == '?';
 
-                    if current_stack_idx_is_blank {
-                        stack[stack_idx] = barcode[current_barcode_idx];
+                    if current_instruction_idx_is_blank {
+                        instructions[instruction_idx] = barcode[current_barcode_idx];
                     }
 
                     // try and lock it in
                     if let Some(answer) = solve_inner(
                         barcode,
-                        stack,
+                        instructions,
                         current_barcode_idx + 1,
-                        Some((stack_idx + 1) % stack.len()),
+                        Some((instruction_idx + 1) % instructions.len()),
                     ) {
                         // lock in was successful!
                         return Some(answer);
                     }
 
                     // remember to restore back
-                    if current_stack_idx_is_blank {
-                        stack[stack_idx] = '?';
+                    if current_instruction_idx_is_blank {
+                        instructions[instruction_idx] = '?';
                     }
                 }
 
-                // we cannot traverse the stack further
+                // we cannot traverse the instructions further
                 return None;
             }
         }
     }
 
-    solve_inner(&barcode, &mut stack, 0, None).expect("valid input should have a solution")
+    solve_inner(&barcode, &mut instructions, 0, None).expect("valid input should have a solution")
 }
 
 fn p1(input: &str) -> String {
     input
         .trim()
         .lines()
-        .map(solve_barcode_p1)
+        .map(solve_barcode_recursive)
         .sum::<usize>()
         .to_string()
 }
@@ -114,7 +117,9 @@ fn main() {
 mod tests {
     use super::*;
 
-    const SAMPLE_INPUT: &str = r"
+    #[test]
+    fn test_p1_sample() {
+        const SAMPLE_INPUT: &str = r"
 rgbrgbrgbr
 ?rv
 o??v???y
@@ -123,15 +128,13 @@ o??v???y
 ???
 ";
 
-    #[test]
-    fn test_p1_sample() {
         let lines = SAMPLE_INPUT.trim().lines().collect::<Vec<_>>();
-        assert_eq!(p1(lines[0]), "3");
-        assert_eq!(p1(lines[1]), "2");
-        assert_eq!(p1(lines[2]), "5");
-        assert_eq!(p1(lines[3]), "4");
-        assert_eq!(p1(lines[4]), "1");
-        assert_eq!(p1(lines[5]), "1");
+        assert_eq!(solve_barcode_recursive(lines[0]), 3);
+        assert_eq!(solve_barcode_recursive(lines[1]), 2);
+        assert_eq!(solve_barcode_recursive(lines[2]), 5);
+        assert_eq!(solve_barcode_recursive(lines[3]), 4);
+        assert_eq!(solve_barcode_recursive(lines[4]), 1);
+        assert_eq!(solve_barcode_recursive(lines[5]), 1);
 
         assert_eq!(p1(SAMPLE_INPUT), "16");
     }
@@ -143,6 +146,7 @@ o??v???y
 
     #[test]
     fn test_p2_sample() {
+        const SAMPLE_INPUT: &str = r"";
         assert_eq!(p2(SAMPLE_INPUT), "");
     }
 
