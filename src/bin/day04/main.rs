@@ -45,7 +45,7 @@ fn solve_barcode(barcode: &str) -> usize {
         }
     }
 
-    return barcode.len();
+    barcode.len()
 }
 
 fn p1(input: &str) -> String {
