@@ -58,8 +58,7 @@ fn p1(input: &str) -> String {
 }
 
 fn p2(input: &str) -> String {
-    let _input = input.trim();
-    "".to_string()
+    solve_barcode(&input.trim().replace("\r", "").replace("\n", "")).to_string()
 }
 
 fn main() {
@@ -100,13 +99,27 @@ o??v???y
 
     #[test]
     fn test_p2_sample() {
-        const SAMPLE_INPUT: &str = r"";
-        assert_eq!(p2(SAMPLE_INPUT), "");
+        const SAMPLE_INPUT: &str = r"
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+";
+        assert_eq!(p2(SAMPLE_INPUT), "16");
     }
 
     #[test]
-    #[ignore = "not yet implemented"]
     fn test_p2_actual() {
-        assert_eq!(p2(ACTUAL_INPUT), "");
+        assert_eq!(p2(ACTUAL_INPUT), "1687");
     }
 }
