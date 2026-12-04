@@ -5,12 +5,11 @@ fn solve_barcode(barcode: &str) -> usize {
         (start_barcode_idx..barcode.len()).all(|barcode_idx| {
             let instruction_idx = (barcode_idx - start_barcode_idx) % instructions.len();
 
-            if instructions[instruction_idx] == '?' {
-                instructions[instruction_idx] = barcode[barcode_idx];
-                true
-            } else if barcode[barcode_idx] == '?'
-                || instructions[instruction_idx] == barcode[barcode_idx]
+            if barcode[barcode_idx] == '?' || instructions[instruction_idx] == barcode[barcode_idx]
             {
+                true
+            } else if instructions[instruction_idx] == '?' {
+                instructions[instruction_idx] = barcode[barcode_idx];
                 true
             } else {
                 false
@@ -19,31 +18,31 @@ fn solve_barcode(barcode: &str) -> usize {
     }
 
     let barcode = barcode.chars().collect::<Vec<_>>();
-    let mut instructions = vec![];
 
-    for current_barcode_idx in 0..barcode.len() {
+    for current_barcode_idx in 1..barcode.len() {
         // we are not locked into an instruction yet
         // since we are not locked, if the instruction character at the start
         // does match our current barcode character, we could lock it in
-        if !instructions.is_empty() {
-            if instructions[0] == '?' {
-                instructions[0] = barcode[current_barcode_idx];
+        if barcode[current_barcode_idx] == '?' || barcode[0] == barcode[current_barcode_idx] {
+            if lock_in(
+                &barcode,
+                barcode.iter().take(current_barcode_idx).copied().collect(),
+                current_barcode_idx,
+            ) {
+                return current_barcode_idx;
+            }
+        } else if barcode[0] == '?' {
+            let mut final_instructions = barcode
+                .iter()
+                .take(current_barcode_idx)
+                .copied()
+                .collect::<Vec<_>>();
+            final_instructions[0] = barcode[current_barcode_idx];
 
-                if lock_in(&barcode, instructions.clone(), current_barcode_idx) {
-                    return instructions.len();
-                }
-
-                instructions[0] = '?';
-            } else if barcode[current_barcode_idx] == '?'
-                || instructions[0] == barcode[current_barcode_idx]
-            {
-                if lock_in(&barcode, instructions.clone(), current_barcode_idx) {
-                    return instructions.len();
-                }
+            if lock_in(&barcode, final_instructions, current_barcode_idx) {
+                return current_barcode_idx;
             }
         }
-
-        instructions.push(barcode[current_barcode_idx]);
     }
 
     return barcode.len();
