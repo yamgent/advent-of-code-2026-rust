@@ -13,6 +13,10 @@ enum Button {
 }
 
 impl Button {
+    fn parse_all(input: &str) -> Vec<Self> {
+        input.trim().split_whitespace().map(Button::parse).collect()
+    }
+
     fn parse(text: &str) -> Self {
         let text = text.trim().replace("[", "").replace("]", "");
 
@@ -73,14 +77,19 @@ impl Button {
             Button::Backspace => screen / 10,
         }
     }
+
+    fn on_press_p2(&self, screen: i32) -> i32 {
+        let final_result = self.on_press(screen);
+        if final_result > 9999 {
+            screen
+        } else {
+            final_result
+        }
+    }
 }
 
 fn p1(input: &str) -> String {
-    let buttons = input
-        .trim()
-        .split_whitespace()
-        .map(Button::parse)
-        .collect::<Vec<_>>();
+    let buttons = Button::parse_all(input);
 
     let mut results = HashSet::new();
 
@@ -103,8 +112,24 @@ fn p1(input: &str) -> String {
 }
 
 fn p2(input: &str) -> String {
-    let _input = input.trim();
-    "".to_string()
+    let buttons = Button::parse_all(input);
+
+    let mut all_numbers = HashSet::new();
+
+    let mut next_to_process = vec![0];
+    all_numbers.insert(0);
+
+    while let Some(number) = next_to_process.pop() {
+        buttons.iter().for_each(|button| {
+            let result = button.on_press_p2(number);
+            if !all_numbers.contains(&result) {
+                all_numbers.insert(result);
+                next_to_process.push(result);
+            }
+        });
+    }
+
+    all_numbers.iter().sum::<i32>().to_string()
 }
 
 fn main() {
@@ -144,12 +169,11 @@ mod tests {
 
     #[test]
     fn test_p2_sample() {
-        assert_eq!(p2(SAMPLE_INPUT), "");
+        assert_eq!(p2(SAMPLE_INPUT), "35332647");
     }
 
     #[test]
-    #[ignore = "not yet implemented"]
     fn test_p2_actual() {
-        assert_eq!(p2(ACTUAL_INPUT), "");
+        assert_eq!(p2(ACTUAL_INPUT), "37974037");
     }
 }
