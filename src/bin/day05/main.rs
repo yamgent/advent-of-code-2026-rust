@@ -14,7 +14,7 @@ enum Button {
 
 impl Button {
     fn parse_all(input: &str) -> Vec<Self> {
-        input.trim().split_whitespace().map(Button::parse).collect()
+        input.split_whitespace().map(Self::parse).collect()
     }
 
     fn parse(text: &str) -> Self {
@@ -24,19 +24,19 @@ impl Button {
             .chars()
             .next()
             .expect("input shouldn't have empty buttons")
-            .is_digit(10)
+            .is_ascii_digit()
             && !text.contains("->")
         {
             Self::Append(text.parse().expect("input is valid so should be a number"))
-        } else if text.starts_with("*") {
+        } else if let Some(number) = text.strip_prefix("*") {
             Self::Multiply(
-                text[1..]
+                number
                     .parse()
                     .expect("input is valid so should be a number"),
             )
-        } else if text.starts_with("/") {
+        } else if let Some(number) = text.strip_prefix("/") {
             Self::Divide(
-                text[1..]
+                number
                     .parse()
                     .expect("input is valid so should be a number"),
             )
@@ -91,24 +91,24 @@ impl Button {
 fn p1(input: &str) -> String {
     let buttons = Button::parse_all(input);
 
-    let mut results = HashSet::new();
+    let mut all_numbers = HashSet::new();
 
     buttons.iter().for_each(|a| {
         let a_val = a.on_press(0);
-        results.insert(a_val);
+        all_numbers.insert(a_val);
 
         buttons.iter().for_each(|b| {
             let b_val = b.on_press(a_val);
-            results.insert(b_val);
+            all_numbers.insert(b_val);
 
             buttons.iter().for_each(|c| {
                 let c_val = c.on_press(b_val);
-                results.insert(c_val);
+                all_numbers.insert(c_val);
             });
         });
     });
 
-    results.iter().sum::<i32>().to_string()
+    all_numbers.iter().sum::<i32>().to_string()
 }
 
 fn p2(input: &str) -> String {
@@ -116,8 +116,10 @@ fn p2(input: &str) -> String {
 
     let mut all_numbers = HashSet::new();
 
-    let mut next_to_process = vec![0];
+    let mut next_to_process = vec![];
+
     all_numbers.insert(0);
+    next_to_process.push(0);
 
     while let Some(number) = next_to_process.pop() {
         buttons.iter().for_each(|button| {
