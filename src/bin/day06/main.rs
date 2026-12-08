@@ -133,6 +133,25 @@ mod tests {
     }
 
     #[test]
+    fn test_p1_stable() {
+        // since there can be many different orientations and rotations possible,
+        // the grid generated may not always be the same. While the final answer
+        // should always be the same, the algorithm might get lucky sometimes
+        // and generate the correct solution by chance.
+        //
+        // hence, the purpose of this test case is to ensure that the answer remains
+        // stable throughout multiple runs. If so, we have a higher confidence
+        // that it is not due to the algorithm getting lucky.
+        (0..10).for_each(|_| {
+            assert_eq!(p1(SAMPLE_INPUT), "6");
+        });
+
+        (0..10).for_each(|_| {
+            assert_eq!(p1(ACTUAL_INPUT), "1655");
+        });
+    }
+
+    #[test]
     fn test_p2_sample() {
         assert_eq!(p2(SAMPLE_INPUT), "");
     }
