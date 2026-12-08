@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use nalgebra::{Matrix2x1, matrix, vector};
+
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/06/input.txt");
 
 fn get_grid(input: &str) -> Vec<Vec<i32>> {
@@ -103,20 +105,42 @@ fn p1(input: &str) -> String {
     grid[grid.len() / 2][grid.len() / 2].to_string()
 }
 
-fn solve_p2(
-    input: &str,
-    id1_alt: (i32, i32),
-    id2_alt: (i32, i32),
-    id3_alt: (i32, i32),
-    target_id: i32,
-) -> String {
+fn solve_p2(input: &str, q1: (i32, i32), q2: (i32, i32), q3: (i32, i32), target_id: i32) -> String {
+    // we can solve it using matrix transformation: https://stackoverflow.com/questions/31257325/converting-points-into-another-coordinate-system
+    //
+    // suppose the four known points are p1, p2, p3, p4
+    // and the three points that we know in the other coordinate system are q1, q2, q3
+    // essentially we are finding q4 (the last point for the other coordinate system)
+    //
+    // p2_delta = p2 - p1
+    // p3_delta = p3 - p1
+    // q2_delta = q2 - q1
+    // q3_delta = q3 - q1
+    //
+    // define two matrices P and Q
+    //
+    // P = [p2_delta p3_delta]
+    // Q = [q2_delta q3_delta]
+    //
+    // define M such that
+    //
+    // M = Q * P^-1
+    //
+    // Then we can find the fourth point using
+    //
+    // q4 = q1 + M * (p4 - p1)
+    //
     let grid = get_grid(input);
 
-    fn find_id(grid: &[Vec<i32>], id: i32) -> (i32, i32) {
+    let q1 = vector![q1.0 as f32, q1.1 as f32];
+    let q2 = vector![q2.0 as f32, q2.1 as f32];
+    let q3 = vector![q3.0 as f32, q3.1 as f32];
+
+    fn find_id(grid: &[Vec<i32>], id: i32) -> Matrix2x1<f32> {
         for r in 0..grid.len() {
             for c in 0..grid.len() {
                 if grid[r][c] == id {
-                    return (r as i32, c as i32);
+                    return vector![r as f32, c as f32];
                 }
             }
         }
@@ -128,16 +152,27 @@ fn solve_p2(
     let p3 = find_id(&grid, 3);
     let pt = find_id(&grid, target_id);
 
-    let v1_2 = (p2.0 - p1.0, p2.1 - p1.1);
-    let v1_3 = (p3.0 - p1.0, p3.1 - p1.1);
-    let v1_t = (pt.0 - p1.0, pt.1 - p1.1);
+    let p2_delta = p2 - p1;
+    let p3_delta = p3 - p1;
 
-    let coordinates = (
-        id1_alt.0 + v1_t.0 * ((id2_alt.0 - id3_alt.0) / (v1_2.0 - v1_3.0)),
-        id1_alt.1 + v1_t.1 * ((id2_alt.1 - id3_alt.1) / (v1_2.1 - v1_3.1)),
-    );
+    let q2_delta = q2 - q1;
+    let q3_delta = q3 - q1;
 
-    format!("{},{}", coordinates.0, coordinates.1)
+    let mp = matrix![
+        p2_delta.x, p3_delta.x;
+        p2_delta.y, p3_delta.y;
+    ];
+
+    let mq = matrix![
+        q2_delta.x, q3_delta.x;
+        q2_delta.y, q3_delta.y;
+    ];
+
+    let m = mq * mp.try_inverse().expect("input is valid");
+
+    let qt = q1 + m * (pt - p1);
+
+    format!("{},{}", qt.x, qt.y)
 }
 
 fn p2(input: &str) -> String {
@@ -210,14 +245,14 @@ mod tests {
         // same as test_p1_stable, grid orientation might affect answer
         // if the algorithm is not correct. more runs = higher confidence
         // that algorithm is likely correct.
-        (0..10).for_each(|_| {
+        (0..25).for_each(|_| {
             assert_eq!(
                 solve_p2(SAMPLE_INPUT, (11, 20), (10, 22), (12, 20), 7),
                 "12,22"
             );
         });
 
-        (0..10).for_each(|_| {
+        (0..25).for_each(|_| {
             assert_eq!(p2(ACTUAL_INPUT), "42,57");
         });
     }
