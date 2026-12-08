@@ -103,7 +103,13 @@ fn p1(input: &str) -> String {
     grid[grid.len() / 2][grid.len() / 2].to_string()
 }
 
-fn p2(input: &str) -> String {
+fn solve_p2(
+    input: &str,
+    id1_alt: (i32, i32),
+    id2_alt: (i32, i32),
+    id3_alt: (i32, i32),
+    target_id: i32,
+) -> String {
     let grid = get_grid(input);
 
     fn find_id(grid: &[Vec<i32>], id: i32) -> (i32, i32) {
@@ -117,22 +123,25 @@ fn p2(input: &str) -> String {
         panic!("Invalid ID");
     }
 
-    // vector math that is catered to the actual input calculation
     let p1 = find_id(&grid, 1);
     let p2 = find_id(&grid, 2);
     let p3 = find_id(&grid, 3);
-    let p2026 = find_id(&grid, 2026);
+    let pt = find_id(&grid, target_id);
 
     let v1_2 = (p2.0 - p1.0, p2.1 - p1.1);
     let v1_3 = (p3.0 - p1.0, p3.1 - p1.1);
-    let v1_2026 = (p2026.0 - p1.0, p2026.1 - p1.1);
+    let v1_t = (pt.0 - p1.0, pt.1 - p1.1);
 
     let coordinates = (
-        47 + v1_2026.0 * (-27 / (v1_2.0 - v1_3.0)),
-        30 + v1_2026.1 * (24 / (v1_2.1 - v1_3.1)),
+        id1_alt.0 + v1_t.0 * ((id2_alt.0 - id3_alt.0) / (v1_2.0 - v1_3.0)),
+        id1_alt.1 + v1_t.1 * ((id2_alt.1 - id3_alt.1) / (v1_2.1 - v1_3.1)),
     );
 
     format!("{},{}", coordinates.0, coordinates.1)
+}
+
+fn p2(input: &str) -> String {
+    solve_p2(input, (47, 30), (29, 59), (56, 35), 2026)
 }
 
 fn main() {
@@ -184,6 +193,14 @@ mod tests {
     }
 
     #[test]
+    fn test_p2_sample() {
+        assert_eq!(
+            solve_p2(SAMPLE_INPUT, (11, 20), (10, 22), (12, 20), 7),
+            "12,22"
+        );
+    }
+
+    #[test]
     fn test_p2_actual() {
         assert_eq!(p2(ACTUAL_INPUT), "42,57");
     }
@@ -193,6 +210,13 @@ mod tests {
         // same as test_p1_stable, grid orientation might affect answer
         // if the algorithm is not correct. more runs = higher confidence
         // that algorithm is likely correct.
+        (0..10).for_each(|_| {
+            assert_eq!(
+                solve_p2(SAMPLE_INPUT, (11, 20), (10, 22), (12, 20), 7),
+                "12,22"
+            );
+        });
+
         (0..10).for_each(|_| {
             assert_eq!(p2(ACTUAL_INPUT), "42,57");
         });
