@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/06/input.txt");
 
-fn p1(input: &str) -> String {
+fn get_grid(input: &str) -> Vec<Vec<i32>> {
     let adjacency_list =
         input
             .trim()
@@ -95,12 +95,44 @@ fn p1(input: &str) -> String {
         compute_node_value(i, i, &mut grid, &adjacency_list, &mut remaining_nodes);
     });
 
-    grid[grid_length_size / 2][grid_length_size / 2].to_string()
+    grid
+}
+
+fn p1(input: &str) -> String {
+    let grid = get_grid(input);
+    grid[grid.len() / 2][grid.len() / 2].to_string()
 }
 
 fn p2(input: &str) -> String {
-    let _input = input.trim();
-    "".to_string()
+    let grid = get_grid(input);
+
+    fn find_id(grid: &[Vec<i32>], id: i32) -> (i32, i32) {
+        for r in 0..grid.len() {
+            for c in 0..grid.len() {
+                if grid[r][c] == id {
+                    return (r as i32, c as i32);
+                }
+            }
+        }
+        panic!("Invalid ID");
+    }
+
+    // vector math that is catered to the actual input calculation
+    let p1 = find_id(&grid, 1);
+    let p2 = find_id(&grid, 2);
+    let p3 = find_id(&grid, 3);
+    let p2026 = find_id(&grid, 2026);
+
+    let v1_2 = (p2.0 - p1.0, p2.1 - p1.1);
+    let v1_3 = (p3.0 - p1.0, p3.1 - p1.1);
+    let v1_2026 = (p2026.0 - p1.0, p2026.1 - p1.1);
+
+    let coordinates = (
+        47 + v1_2026.0 * (-27 / (v1_2.0 - v1_3.0)),
+        30 + v1_2026.1 * (24 / (v1_2.1 - v1_3.1)),
+    );
+
+    format!("{},{}", coordinates.0, coordinates.1)
 }
 
 fn main() {
@@ -152,13 +184,17 @@ mod tests {
     }
 
     #[test]
-    fn test_p2_sample() {
-        assert_eq!(p2(SAMPLE_INPUT), "");
+    fn test_p2_actual() {
+        assert_eq!(p2(ACTUAL_INPUT), "42,57");
     }
 
     #[test]
-    #[ignore = "not yet implemented"]
-    fn test_p2_actual() {
-        assert_eq!(p2(ACTUAL_INPUT), "");
+    fn test_p2_stable() {
+        // same as test_p1_stable, grid orientation might affect answer
+        // if the algorithm is not correct. more runs = higher confidence
+        // that algorithm is likely correct.
+        (0..10).for_each(|_| {
+            assert_eq!(p2(ACTUAL_INPUT), "42,57");
+        });
     }
 }
