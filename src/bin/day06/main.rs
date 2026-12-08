@@ -20,10 +20,8 @@ fn get_grid(input: &str) -> Vec<Vec<i32>> {
                 acc
             });
 
-    let grid_length_size = adjacency_list.iter().count().isqrt();
-    let mut grid = std::iter::repeat(vec![0; grid_length_size])
-        .take(grid_length_size)
-        .collect::<Vec<_>>();
+    let grid_length_size = adjacency_list.len().isqrt();
+    let mut grid = vec![vec![0; grid_length_size]; grid_length_size];
 
     let corner_node = *adjacency_list
         .iter()
@@ -47,14 +45,14 @@ fn get_grid(input: &str) -> Vec<Vec<i32>> {
             *(adjacency_list
                 .get(&grid[target_r][target_c - 1])
                 .expect("input has this node")
-                .intersection(&remaining_nodes)
+                .intersection(remaining_nodes)
                 .next()
                 .expect("should still have at least one candidate"))
         } else if target_c == 0 {
             *(adjacency_list
                 .get(&grid[target_r - 1][target_c])
                 .expect("input has this node")
-                .intersection(&remaining_nodes)
+                .intersection(remaining_nodes)
                 .copied()
                 .collect::<HashSet<_>>()
                 .intersection(
@@ -68,7 +66,7 @@ fn get_grid(input: &str) -> Vec<Vec<i32>> {
             *(adjacency_list
                 .get(&grid[target_r][target_c - 1])
                 .expect("input has this node")
-                .intersection(&remaining_nodes)
+                .intersection(remaining_nodes)
                 .copied()
                 .collect::<HashSet<_>>()
                 .intersection(
@@ -137,9 +135,9 @@ fn solve_p2(input: &str, q1: (i32, i32), q2: (i32, i32), q3: (i32, i32), target_
     let q3 = vector![q3.0 as f32, q3.1 as f32];
 
     fn find_id(grid: &[Vec<i32>], id: i32) -> Matrix2x1<f32> {
-        for r in 0..grid.len() {
-            for c in 0..grid.len() {
-                if grid[r][c] == id {
+        for (r, row) in grid.iter().enumerate() {
+            for (c, cell) in row.iter().enumerate() {
+                if *cell == id {
                     return vector![r as f32, c as f32];
                 }
             }
