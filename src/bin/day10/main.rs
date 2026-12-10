@@ -5,6 +5,8 @@ use std::{
 
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/10/input.txt");
 
+const DIRS: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
+
 fn find_all_coords_for_char(cells: &[Vec<char>], character: char) -> Vec<(usize, usize)> {
     cells
         .iter()
@@ -39,23 +41,25 @@ fn calculate_distances_from_sources(cells: &[Vec<char>], sources_char: char) -> 
 
                 let next_distance = next_distance.0;
 
-                let left = (next_coord.0, next_coord.1 - 1);
-                let right = (next_coord.0, next_coord.1 + 1);
-                let up = (next_coord.0 - 1, next_coord.1);
-                let down = (next_coord.0 + 1, next_coord.1);
+                DIRS.into_iter()
+                    .map(|dir| {
+                        (
+                            (next_coord.0 as i32 + dir.0) as usize,
+                            (next_coord.1 as i32 + dir.1) as usize,
+                        )
+                    })
+                    .for_each(|neighbour_coord| {
+                        if cells[neighbour_coord.0][neighbour_coord.1] == '#' {
+                            return;
+                        }
 
-                [left, right, up, down].iter().for_each(|neighbour_coord| {
-                    if cells[neighbour_coord.0][neighbour_coord.1] == '#' {
-                        return;
-                    }
-
-                    let recorded_distance = distances[neighbour_coord.0][neighbour_coord.1];
-                    let current_distance = 1 + next_distance;
-                    if current_distance < recorded_distance {
-                        distances[neighbour_coord.0][neighbour_coord.1] = current_distance;
-                        unvisited.push((Reverse(current_distance), *neighbour_coord));
-                    }
-                });
+                        let recorded_distance = distances[neighbour_coord.0][neighbour_coord.1];
+                        let current_distance = 1 + next_distance;
+                        if current_distance < recorded_distance {
+                            distances[neighbour_coord.0][neighbour_coord.1] = current_distance;
+                            unvisited.push((Reverse(current_distance), neighbour_coord));
+                        }
+                    });
             }
         });
 
@@ -114,45 +118,43 @@ fn solve_region_p2(region: &str) -> usize {
             return next_distance;
         }
 
-        [(0_i32, -1_i32), (0, 1), (-1, 0), (1, 0)]
-            .into_iter()
-            .for_each(|dir| {
-                let neighbour_coords = next_coords
+        DIRS.into_iter().for_each(|dir| {
+            let neighbour_coords = next_coords
+                .iter()
+                .map(|c| {
+                    let candidate_coord =
+                        ((c.0 as i32 + dir.0) as usize, (c.1 as i32 + dir.1) as usize);
+
+                    if cells[candidate_coord.0][candidate_coord.1] == '#' {
+                        *c
+                    } else {
+                        candidate_coord
+                    }
+                })
+                .collect::<Vec<_>>();
+
+            if visited.contains(&neighbour_coords) {
+                return;
+            }
+
+            let recorded_distance = *distances.get(&neighbour_coords).unwrap_or(&usize::MAX);
+            let current_distance = 1 + next_distance;
+            if current_distance < recorded_distance {
+                *(distances.entry(neighbour_coords.clone()).or_default()) = current_distance;
+
+                let astar_hueristics = neighbour_coords
                     .iter()
-                    .map(|c| {
-                        let candidate_coord =
-                            ((c.0 as i32 + dir.0) as usize, (c.1 as i32 + dir.1) as usize);
+                    .map(|coord| reverse_distances[coord.0][coord.1])
+                    .max()
+                    .expect("at least one value");
 
-                        if cells[candidate_coord.0][candidate_coord.1] == '#' {
-                            *c
-                        } else {
-                            candidate_coord
-                        }
-                    })
-                    .collect::<Vec<_>>();
-
-                if visited.contains(&neighbour_coords) {
-                    return;
-                }
-
-                let recorded_distance = *distances.get(&neighbour_coords).unwrap_or(&usize::MAX);
-                let current_distance = 1 + next_distance;
-                if current_distance < recorded_distance {
-                    *(distances.entry(neighbour_coords.clone()).or_default()) = current_distance;
-
-                    let astar_hueristics = neighbour_coords
-                        .iter()
-                        .map(|coord| reverse_distances[coord.0][coord.1])
-                        .max()
-                        .expect("at least one value");
-
-                    unvisited.push((
-                        Reverse(current_distance + astar_hueristics),
-                        Reverse(current_distance),
-                        neighbour_coords,
-                    ));
-                }
-            });
+                unvisited.push((
+                    Reverse(current_distance + astar_hueristics),
+                    Reverse(current_distance),
+                    neighbour_coords,
+                ));
+            }
+        });
     }
 
     panic!("found no answer");
