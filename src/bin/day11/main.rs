@@ -1,4 +1,8 @@
+use std::collections::HashSet;
+
 const ACTUAL_INPUT: &str = include_str!("../../../actual_inputs/2026/11/input.txt");
+
+type RevResult = HashSet<i64>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Condition {
@@ -20,10 +24,18 @@ enum InstructionTy {
     Add(i64), // acc + i64
     Sub(i64), // i64 - acc
 }
+
 impl InstructionTy {
     fn execute(&self, acc: i64) -> i64 {
         match self {
             InstructionTy::Add(val) => acc + *val,
+            InstructionTy::Sub(val) => *val - acc,
+        }
+    }
+
+    fn rev_execute(&self, acc: i64) -> i64 {
+        match self {
+            InstructionTy::Add(val) => acc - *val,
             InstructionTy::Sub(val) => *val - acc,
         }
     }
@@ -106,6 +118,31 @@ impl Instruction {
             self.ty.execute(acc)
         }
     }
+
+    fn rev_execute(&self, acc: RevResult) -> RevResult {
+        acc.into_iter()
+            .flat_map(|val| {
+                let result = self.ty.rev_execute(val);
+
+                if let Some(cond) = self.condition {
+                    if !cond.check(result) {
+                        // impossible to do result -> val
+                        // check if val -> val
+                        if !cond.check(val) { vec![val] } else { vec![] }
+                    } else {
+                        // check if val -> val
+                        if !cond.check(val) {
+                            vec![result, val]
+                        } else {
+                            vec![result]
+                        }
+                    }
+                } else {
+                    vec![result]
+                }
+            })
+            .collect()
+    }
 }
 
 fn p1(input: &str) -> String {
@@ -116,8 +153,14 @@ fn p1(input: &str) -> String {
 }
 
 fn p2(input: &str) -> String {
-    let _input = input.trim();
-    "".to_string()
+    Instruction::parse_all(input)
+        .into_iter()
+        .rev()
+        .fold([2026].into_iter().collect::<RevResult>(), |acc, inst| {
+            inst.rev_execute(acc)
+        })
+        .len()
+        .to_string()
 }
 
 fn main() {
@@ -155,8 +198,103 @@ acc = acc + -359
     }
 
     #[test]
+    fn test_p2_rev_execute() {
+        fn rev_result_new(vals: &[i64]) -> RevResult {
+            vals.iter().copied().collect()
+        }
+
+        // PART 1: NO CONDITIONS
+        // acc = acc + 2
+        {
+            let instruction = Instruction {
+                ty: InstructionTy::Add(2),
+                condition: None,
+            };
+
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[100])),
+                rev_result_new(&[98])
+            );
+        }
+
+        // acc = 300 - acc
+        {
+            let instruction = Instruction {
+                ty: InstructionTy::Sub(300),
+                condition: None,
+            };
+
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[100])),
+                rev_result_new(&[200])
+            );
+        }
+
+        // PART 2: CONDITION (WITH ADDITION)
+        // acc = acc + 2 if acc > 100
+        {
+            let instruction = Instruction {
+                ty: InstructionTy::Add(2),
+                condition: Some(Condition::More(100)),
+            };
+
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[99])),
+                rev_result_new(&[99])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[100])),
+                rev_result_new(&[100])
+            );
+            // backwards from 101 is impossible
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[101])),
+                rev_result_new(&[])
+            );
+            // backwards from 102 is impossible
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[102])),
+                rev_result_new(&[])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[103])),
+                rev_result_new(&[101])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[104])),
+                rev_result_new(&[102])
+            );
+        }
+
+        // acc = acc + 2 if acc < 100
+        {
+            let instruction = Instruction {
+                ty: InstructionTy::Add(2),
+                condition: Some(Condition::Less(100)),
+            };
+
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[99])),
+                rev_result_new(&[97])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[100])),
+                rev_result_new(&[98, 100])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[101])),
+                rev_result_new(&[99, 101])
+            );
+            assert_eq!(
+                instruction.rev_execute(rev_result_new(&[102])),
+                rev_result_new(&[102])
+            );
+        }
+    }
+
+    #[test]
     fn test_p2_sample() {
-        assert_eq!(p2(SAMPLE_INPUT), "");
+        assert_eq!(p2(SAMPLE_INPUT), "40");
     }
 
     #[test]
